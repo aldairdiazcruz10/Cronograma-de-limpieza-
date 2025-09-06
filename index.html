@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma de Mantenimientos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .container {
+            max-width: 1600px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .toolbar {
+            background-color: #f1f3f4;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary { background: #4285f4; color: white; }
+        .btn-success { background: #34a853; color: white; }
+        .btn-warning { background: #fbbc04; color: white; }
+        .btn-secondary { background: #9aa0a6; color: white; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8f9fa;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            color: #5f6368;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .maintenance-row {
+            transition: all 0.2s;
+        }
+        .maintenance-hardware {
+            background: linear-gradient(90deg, rgba(244, 67, 54, 0.1) 0%, transparent 100%);
+            border-left: 4px solid #f44336;
+        }
+        .maintenance-software {
+            background: linear-gradient(90deg, rgba(33, 150, 243, 0.1) 0%, transparent 100%);
+            border-left: 4px solid #2196f3;
+        }
+        .maintenance-both {
+            background: linear-gradient(90deg, rgba(156, 39, 176, 0.1) 0%, transparent 100%);
+            border-left: 4px solid #9c27b0;
+        }
+        
+        .status-cell {
+            text-align: center;
+        }
+        .status-select {
+            padding: 6px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            min-width: 120px;
+        }
+        .status-pendiente { background: #fff3e0; color: #e65100; }
+        .status-realizado { background: #e8f5e8; color: #2e7d32; }
+        .status-no-realizado { background: #ffebee; color: #c62828; }
+        
+        .aula-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #e3f2fd;
+            color: #1976d2;
+            border-radius: 12px;
+            font-size: 11px;
+            margin: 1px;
+        }
+        
+        .date-cell {
+            font-weight: 500;
+            color: #1a73e8;
+        }
+        
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-align: center;
+        }
+        .type-hardware { background: #ffebee; color: #c62828; }
+        .type-software { background: #e3f2fd; color: #1976d2; }
+        .type-both { background: #f3e5f5; color: #7b1fa2; }
+        
+        .authorized-by {
+            font-size: 11px;
+            color: #5f6368;
+            font-style: italic;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a73e8;
+        }
+        .stat-label {
+            color: #5f6368;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📅 CRONOGRAMA DE MANTENIMIENTOS DE EQUIPOS</h1>
+        <p>Sistema de Control y Seguimiento | Septiembre - Diciembre 2025</p>
+    </div>
+
+    <div class="container">
+        <div class="toolbar">
+            <button class="btn btn-success" onclick="exportToExcel()">
+                📊 Exportar Excel
+            </button>
+            <button class="btn btn-primary" onclick="addNewMaintenance()">
+                ➕ Agregar Mantenimiento
+            </button>
+            <button class="btn btn-warning" onclick="showStats()">
+                📈 Ver Estadísticas
+            </button>
+            <button class="btn btn-secondary" onclick="resetAll()">
+                🔄 Resetear Todo
+            </button>
+            <div style="margin-left: auto; color: #5f6368; font-size: 13px;">
+                Total registros: <span id="totalRecords">0</span>
+            </div>
+        </div>
+
+        <div id="statsSection" class="stats-grid" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-number" id="totalHW">0</div>
+                <div class="stat-label">Mantenimientos Hardware</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalSW">0</div>
+                <div class="stat-label">Mantenimientos Software</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="completedCount">0</div>
+                <div class="stat-label">Completados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">0</div>
+                <div class="stat-label">Pendientes</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="maintenanceTable">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">#</th>
+                        <th style="width: 120px;">FECHA Y HORA</th>
+                        <th style="width: 100px;">TIPO</th>
+                        <th style="width: 200px;">UBICACIÓN/AULA</th>
+                        <th style="width: 120px;">RESPONSABLE</th>
+                        <th style="width: 120px;">ESTADO</th>
+                        <th style="width: 150px;">AUTORIZADO POR</th>
+                        <th style="width: 120px;">FECHA COMPLETADO</th>
+                        <th>OBSERVACIONES</th>
+                        <th style="width: 80px;">ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Los datos se cargarán aquí -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // Sistema de usuarios autorizados
+        const authorizedUsers = {
+            'admin123': 'Administrador TI',
+            'coord456': 'Coordinador Académico',
+            'super789': 'Director',
+            'tecnico01': 'Técnico de Sistemas'
+        };
+
+        // Ubicaciones disponibles
+        const ubicaciones = [
+            'Dirección', 'Secretaría', 'Coordinación', 'Sala Profesores', 'Oficina TI',
+            'Aula 101', 'Aula 201', 'Aula 202', 'Aula 301', 'Aula 302', 'Aula 303',
+            'Aula 401', 'Aula 402', 'Aula 403', 'Aula 501', 'Aula 502',
+            'Aula de Ciencias Básicas'
+        ];
+
+        // Responsables disponibles
+        const responsables = [
+            'Técnico TI Principal', 'Técnico TI Auxiliar', 'Administrador Sistemas',
+            'Soporte Técnico', 'Coordinador Mantenimiento'
+        ];
+
+        // Datos de mantenimientos
+        let maintenanceData = [];
+        let nextId = 1;
+
+        // Función para generar cronograma automático
+        function generateSchedule() {
+            const months = [
+                { name: 'SEPTIEMBRE', year: 2025, month: 8, days: 30, startDay: 0 },
+                { name: 'OCTUBRE', year: 2025, month: 9, days: 31, startDay: 3 },
+                { name: 'NOVIEMBRE', year: 2025, month: 10, days: 30, startDay: 6 },
+                { name: 'DICIEMBRE', year: 2025, month: 11, days: 31, startDay: 1 }
+            ];
+
+            months.forEach(month => {
+                const saturdays = getSaturdaysOfMonth(month.year, month.month, month.days, month.startDay);
+                
+                saturdays.forEach((saturday, index) => {
+                    const isHardwareWeek = index === 1 || index === 3; // 2° y 4° sábado
+                    const date = new Date(month.year, month.month, saturday, 9, 0); // 9:00 AM
+                    
+                    // Software todos los sábados
+                    ubicaciones.forEach(ubicacion => {
+                        maintenanceData.push({
+                            id: nextId++,
+                            fecha: date.toISOString(),
+                            tipo: isHardwareWeek ? 'SW + HW' : 'SOFTWARE',
+                            ubicacion: ubicacion,
+                            responsable: responsables[Math.floor(Math.random() * responsables.length)],
+                            estado: 'PENDIENTE',
+                            autorizadoPor: '',
+                            fechaCompletado: '',
+                            observaciones: '',
+                            month: month.name
+                        });
+                    });
+                });
+            });
+        }
+
+        function getSaturdaysOfMonth(year, month, days, startDay) {
+            const saturdays = [];
+            for (let day = 1; day <= days; day++) {
+                const dayOfWeek = (startDay + day - 1) % 7;
+                if (dayOfWeek === 5) saturdays.push(day);
+            }
+            return saturdays;
+        }
+
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            maintenanceData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'maintenance-row';
+                
+                if (item.tipo.includes('HW')) {
+                    row.classList.add(item.tipo === 'SW + HW' ? 'maintenance-both' : 'maintenance-hardware');
+                } else {
+                    row.classList.add('maintenance-software');
+                }
+
+                const fecha = new Date(item.fecha);
+                const fechaFormateada = fecha.toLocaleString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                row.innerHTML = `
+                    <td>${item.id}</td>
+                    <td class="date-cell">${fechaFormateada}</td>
+                    <td>
+                        <div class="type-badge ${item.tipo.includes('HW') ? (item.tipo === 'SW + HW' ? 'type-both' : 'type-hardware') : 'type-software'}">
+                            ${item.tipo}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="aula-tag">${item.ubicacion}</div>
+                    </td>
+                    <td>${item.responsable}</td>
+                    <td class="status-cell">
+                        <select class="status-select status-${item.estado.toLowerCase().replace(' ', '-')}" 
+                                onchange="changeStatus(${item.id}, this.value)">
+                            <option value="PENDIENTE" ${item.estado === 'PENDIENTE' ? 'selected' : ''}>⏳ Pendiente</option>
+                            <option value="REALIZADO" ${item.estado === 'REALIZADO' ? 'selected' : ''}>✅ Realizado</option>
+                            <option value="NO REALIZADO" ${item.estado === 'NO REALIZADO' ? 'selected' : ''}>❌ No Realizado</option>
+                        </select>
+                    </td>
+                    <td>
+                        ${item.autorizadoPor ? `<div class="authorized-by">${item.autorizadoPor}</div>` : '-'}
+                    </td>
+                    <td>${item.fechaCompletado || '-'}</td>
+                    <td>
+                        <input type="text" value="${item.observaciones}" 
+                               onchange="updateObservations(${item.id}, this.value)"
+                               style="border: none; background: transparent; width: 100%;"
+                               placeholder="Agregar observación...">
+                    </td>
+                    <td>
+                        <button onclick="deleteRecord(${item.id})" style="background: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+                            🗑️
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+
+            document.getElementById('totalRecords').textContent = maintenanceData.length;
+            updateStats();
+        }
+
+        function changeStatus(id, newStatus) {
+            const item = maintenanceData.find(m => m.id === id);
+            if (!item) return;
+
+            if (newStatus === 'REALIZADO') {
+                const authResult = requestPassword();
+                if (!authResult || !authResult.authorized) {
+                    // Revertir el select
+                    setTimeout(() => {
+                        const select = document.querySelector(`select[onchange="changeStatus(${id}, this.value)"]`);
+                        if (select) select.value = item.estado;
+                    }, 100);
+                    return;
+                }
+                
+                item.autorizadoPor = authResult.user;
+                item.fechaCompletado = new Date().toLocaleString('es-ES');
+                showNotification(`✅ Mantenimiento marcado como REALIZADO\nAutorizado por: ${authResult.user}`, 'success');
+            } else {
+                item.autorizadoPor = '';
+                item.fechaCompletado = '';
+            }
+
+            item.estado = newStatus;
+            renderTable();
+        }
+
+        function requestPassword() {
+            const password = prompt("🔐 AUTORIZACIÓN REQUERIDA\n\nIngrese la contraseña para confirmar la realización del mantenimiento:");
+            
+            if (password === null) return null;
+            
+            if (authorizedUsers[password]) {
+                const userName = authorizedUsers[password];
+                if (confirm(`✅ Autorización válida\nUsuario: ${userName}\n\n¿Confirma que el mantenimiento fue realizado correctamente?`)) {
+                    return { authorized: true, user: userName };
+                }
+            } else {
+                alert("❌ CONTRASEÑA INCORRECTA\nNo tiene permisos para marcar mantenimientos como realizados.");
+                return { authorized: false };
+            }
+            
+            return null;
+        }
+
+        function updateObservations(id, value) {
+            const item = maintenanceData.find(m => m.id === id);
+            if (item) item.observaciones = value;
+        }
+
+        function deleteRecord(id) {
+            if (confirm('¿Está seguro de eliminar este registro de mantenimiento?')) {
+                maintenanceData = maintenanceData.filter(m => m.id !== id);
+                renderTable();
+            }
+        }
+
+        function showStats() {
+            const statsSection = document.getElementById('statsSection');
+            statsSection.style.display = statsSection.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function updateStats() {
+            const hwCount = maintenanceData.filter(m => m.tipo.includes('HW')).length;
+            const swCount = maintenanceData.filter(m => m.tipo.includes('SOFTWARE') || m.tipo.includes('SW')).length;
+            const completedCount = maintenanceData.filter(m => m.estado === 'REALIZADO').length;
+            const pendingCount = maintenanceData.filter(m => m.estado === 'PENDIENTE').length;
+
+            document.getElementById('totalHW').textContent = hwCount;
+            document.getElementById('totalSW').textContent = swCount;
+            document.getElementById('completedCount').textContent = completedCount;
+            document.getElementById('pendingCount').textContent = pendingCount;
+        }
+
+        function addNewMaintenance() {
+            const fecha = prompt("Ingrese la fecha y hora (DD/MM/YYYY HH:MM):");
+            const tipo = prompt("Ingrese el tipo (SOFTWARE, HARDWARE, SW + HW):") || 'SOFTWARE';
+            const ubicacion = prompt("Ingrese la ubicación:") || 'Aula 101';
+            const responsable = prompt("Ingrese el responsable:") || 'Técnico TI Principal';
+
+            if (fecha) {
+                maintenanceData.push({
+                    id: nextId++,
+                    fecha: new Date().toISOString(),
+                    tipo: tipo.toUpperCase(),
+                    ubicacion,
+                    responsable,
+                    estado: 'PENDIENTE',
+                    autorizadoPor: '',
+                    fechaCompletado: '',
+                    observaciones: ''
+                });
+                renderTable();
+            }
+        }
+
+        function resetAll() {
+            if (confirm('¿Está seguro de resetear todos los datos?')) {
+                maintenanceData = [];
+                nextId = 1;
+                generateSchedule();
+                renderTable();
+            }
+        }
+
+        function exportToExcel() {
+            const exportData = maintenanceData.map(item => ({
+                'ID': item.id,
+                'FECHA Y HORA': new Date(item.fecha).toLocaleString('es-ES'),
+                'TIPO': item.tipo,
+                'UBICACIÓN': item.ubicacion,
+                'RESPONSABLE': item.responsable,
+                'ESTADO': item.estado,
+                'AUTORIZADO POR': item.autorizadoPor,
+                'FECHA COMPLETADO': item.fechaCompletado,
+                'OBSERVACIONES': item.observaciones
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Cronograma Mantenimiento");
+            XLSX.writeFile(wb, 'Cronograma_Mantenimientos_Detallado.xlsx');
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; z-index: 1000;
+                background: ${type === 'success' ? '#4caf50' : '#f44336'};
+                color: white; padding: 15px 20px; border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3); max-width: 350px;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 4000);
+        }
+
+        // Inicializar
+        generateSchedule();
+        renderTable();
+    </script>
+</body>
+</html>
