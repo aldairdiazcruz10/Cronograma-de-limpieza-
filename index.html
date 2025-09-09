@@ -50,7 +50,6 @@
         .btn-primary { background: #4285f4; color: white; }
         .btn-success { background: #34a853; color: white; }
         .btn-warning { background: #fbbc04; color: white; }
-        .btn-secondary { background: #9aa0a6; color: white; }
         .btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
         
         .table-container {
@@ -169,6 +168,25 @@
             font-size: 12px;
             margin-top: 4px;
         }
+        
+        .save-indicator {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+        .save-indicator.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
     </style>
 </head>
 <body>
@@ -176,6 +194,8 @@
         <h1>📅 CRONOGRAMA DE MANTENIMIENTOS DE EQUIPOS</h1>
         <p>Sistema de Control y Seguimiento | Septiembre - Diciembre 2025</p>
     </div>
+
+    <div class="save-indicator" id="saveIndicator">💾 Datos guardados automáticamente</div>
 
     <div class="container">
         <div class="toolbar">
@@ -187,9 +207,6 @@
             </button>
             <button class="btn btn-warning" onclick="showStats()">
                 📈 Ver Estadísticas
-            </button>
-            <button class="btn btn-secondary" onclick="resetAll()">
-                🔄 Resetear Todo
             </button>
             <div style="margin-left: auto; color: #5f6368; font-size: 13px;">
                 Total registros: <span id="totalRecords">0</span>
@@ -242,15 +259,15 @@
     <script>
         // Sistema de usuarios autorizados
         const authorizedUsers = {
-            'admin123': 'Administrador TI',
-            'coord456': 'Coordinador Académico',
-            'super789': 'Director',
-            'tecnico01': 'Técnico de Sistemas'
+            'admin123': 'TICS-Waldir',
+            'admin456': 'TICS-Aldair',
+            'admin789': 'TICS-Ricard',
+            
         };
 
         // Ubicaciones disponibles
         const ubicaciones = [
-            'Dirección', 'Secretaría', 'Coordinación', 'Sala Profesores', 'Oficina TI',
+            'Dirección', 'Secretaría', 'Coordinación-Academica', 'Laboratorios-2', 'Laboratorio-3','Laboratorio-4','Sala-Computo',
             'Aula 101', 'Aula 201', 'Aula 202', 'Aula 301', 'Aula 302', 'Aula 303',
             'Aula 401', 'Aula 402', 'Aula 403', 'Aula 501', 'Aula 502',
             'Aula de Ciencias Básicas'
@@ -258,13 +275,57 @@
 
         // Responsables disponibles
         const responsables = [
-            'Técnico TI Principal', 'Técnico TI Auxiliar', 'Administrador Sistemas',
-            'Soporte Técnico', 'Coordinador Mantenimiento'
+            'ASISTENTES-TICS-RICHARD','ASISTENTES-TICS-ALDAIR'
         ];
 
-        // Datos de mantenimientos
+        // Variables globales
         let maintenanceData = [];
         let nextId = 1;
+
+        // Función para guardar datos automáticamente
+        function saveData() {
+            try {
+                localStorage.setItem('maintenanceData', JSON.stringify(maintenanceData));
+                localStorage.setItem('nextId', nextId.toString());
+                showSaveIndicator();
+            } catch (error) {
+                console.error('Error guardando datos:', error);
+            }
+        }
+
+        // Función para cargar datos guardados
+        function loadData() {
+            try {
+                const savedData = localStorage.getItem('maintenanceData');
+                const savedNextId = localStorage.getItem('nextId');
+                
+                if (savedData) {
+                    maintenanceData = JSON.parse(savedData);
+                }
+                
+                if (savedNextId) {
+                    nextId = parseInt(savedNextId);
+                }
+                
+                // Si no hay datos guardados, generar el cronograma inicial
+                if (maintenanceData.length === 0) {
+                    generateSchedule();
+                    saveData();
+                }
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                generateSchedule();
+            }
+        }
+
+        // Mostrar indicador de guardado
+        function showSaveIndicator() {
+            const indicator = document.getElementById('saveIndicator');
+            indicator.classList.add('show');
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, 2000);
+        }
 
         // Función para generar cronograma automático
         function generateSchedule() {
@@ -401,6 +462,7 @@
             }
 
             item.estado = newStatus;
+            saveData(); // Guardar automáticamente
             renderTable();
         }
 
@@ -424,13 +486,18 @@
 
         function updateObservations(id, value) {
             const item = maintenanceData.find(m => m.id === id);
-            if (item) item.observaciones = value;
+            if (item) {
+                item.observaciones = value;
+                saveData(); // Guardar automáticamente
+            }
         }
 
         function deleteRecord(id) {
             if (confirm('¿Está seguro de eliminar este registro de mantenimiento?')) {
                 maintenanceData = maintenanceData.filter(m => m.id !== id);
+                saveData(); // Guardar automáticamente
                 renderTable();
+                showNotification('🗑️ Registro eliminado correctamente', 'success');
             }
         }
 
@@ -452,34 +519,54 @@
         }
 
         function addNewMaintenance() {
-            const fecha = prompt("Ingrese la fecha y hora (DD/MM/YYYY HH:MM):");
-            const tipo = prompt("Ingrese el tipo (SOFTWARE, HARDWARE, SW + HW):") || 'SOFTWARE';
-            const ubicacion = prompt("Ingrese la ubicación:") || 'Aula 101';
-            const responsable = prompt("Ingrese el responsable:") || 'Técnico TI Principal';
-
-            if (fecha) {
-                maintenanceData.push({
-                    id: nextId++,
-                    fecha: new Date().toISOString(),
-                    tipo: tipo.toUpperCase(),
-                    ubicacion,
-                    responsable,
-                    estado: 'PENDIENTE',
-                    autorizadoPor: '',
-                    fechaCompletado: '',
-                    observaciones: ''
-                });
-                renderTable();
+            const fechaInput = prompt("Ingrese la fecha (DD/MM/YYYY):");
+            if (!fechaInput) return;
+            
+            const horaInput = prompt("Ingrese la hora (HH:MM):", "09:00");
+            if (!horaInput) return;
+            
+            // Convertir fecha DD/MM/YYYY a formato válido
+            const [dia, mes, año] = fechaInput.split('/');
+            const [hora, minuto] = horaInput.split(':');
+            
+            if (!dia || !mes || !año || !hora || !minuto) {
+                alert("Formato de fecha u hora incorrecto");
+                return;
             }
-        }
+            
+            const fechaCompleta = new Date(parseInt(año), parseInt(mes) - 1, parseInt(dia), parseInt(hora), parseInt(minuto));
+            
+            const tipo = prompt("Ingrese el tipo:\n1. SOFTWARE\n2. HARDWARE\n3. SW + HW", "SOFTWARE");
+            if (!tipo) return;
+            
+            let tipoFinal = tipo.toUpperCase();
+            if (tipo === "1") tipoFinal = "SOFTWARE";
+            else if (tipo === "2") tipoFinal = "HARDWARE";
+            else if (tipo === "3") tipoFinal = "SW + HW";
+            
+            const ubicacionList = ubicaciones.join('\n');
+            const ubicacion = prompt(`Seleccione la ubicación:\n\n${ubicacionList}\n\nO escriba una nueva:`, ubicaciones[0]);
+            if (!ubicacion) return;
+            
+            const responsableList = responsables.join('\n');
+            const responsable = prompt(`Seleccione el responsable:\n\n${responsableList}\n\nO escriba uno nuevo:`, responsables[0]);
+            if (!responsable) return;
 
-        function resetAll() {
-            if (confirm('¿Está seguro de resetear todos los datos?')) {
-                maintenanceData = [];
-                nextId = 1;
-                generateSchedule();
-                renderTable();
-            }
+            maintenanceData.push({
+                id: nextId++,
+                fecha: fechaCompleta.toISOString(),
+                tipo: tipoFinal,
+                ubicacion: ubicacion,
+                responsable: responsable,
+                estado: 'PENDIENTE',
+                autorizadoPor: '',
+                fechaCompletado: '',
+                observaciones: ''
+            });
+            
+            saveData(); // Guardar automáticamente
+            renderTable();
+            showNotification('✅ Nuevo mantenimiento agregado correctamente', 'success');
         }
 
         function exportToExcel() {
@@ -499,6 +586,7 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Cronograma Mantenimiento");
             XLSX.writeFile(wb, 'Cronograma_Mantenimientos_Detallado.xlsx');
+            showNotification('📊 Archivo Excel exportado correctamente', 'success');
         }
 
         function showNotification(message, type) {
@@ -508,16 +596,28 @@
                 background: ${type === 'success' ? '#4caf50' : '#f44336'};
                 color: white; padding: 15px 20px; border-radius: 6px;
                 box-shadow: 0 4px 12px rgba(0,0,0,0.3); max-width: 350px;
-                animation: slideIn 0.3s ease;
+                animation: slideIn 0.3s ease; white-space: pre-line;
             `;
             notification.textContent = message;
             document.body.appendChild(notification);
             setTimeout(() => notification.remove(), 4000);
         }
 
-        // Inicializar
-        generateSchedule();
-        renderTable();
+        // Inicializar la aplicación
+        window.addEventListener('load', function() {
+            loadData();
+            renderTable();
+        });
+
+        // Agregar estilos de animación
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { opacity: 0; transform: translateX(100%); }
+                to { opacity: 1; transform: translateX(0); }
+            }
+        `;
+        document.head.appendChild(style);
     </script>
 </body>
 </html>
